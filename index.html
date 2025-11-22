@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>온도기록지 생성기</title>
+<style>
+body {font-family: sans-serif; padding:20px; background:#f5f5f5;}
+input, button {width:100%; padding:12px; margin:10px 0; font-size:16px; border-radius:5px; border:1px solid #ddd;}
+button {background:#007bff; color:white; border:none;}
+#preview {background:white; padding:15px; white-space:pre; font-family:monospace; font-size:11px; margin:15px 0; border:1px solid #ccc; overflow:auto;}
+</style>
+</head>
+<body>
+<h2>온도기록지 입력 (57mm)</h2>
+
+<input type="text" id="job" placeholder="1. 작업번호 (GS10)" value="GS10">
+<input type="number" id="gap" placeholder="2. 기록간격 (분, 10)" value="10">
+<input type="text" id="date" placeholder="3. 날짜 (2025.11.22)" value="2025.11.22">
+<input type="text" id="start" placeholder="4. 시작시간 (0826P)" value="0826P">
+<input type="text" id="end" placeholder="5. 종료시간 (1800S)" value="1800S">
+<input type="text" id="range" placeholder="6. 온도범위 (-21.6 ~ -16.4)" value="-21.6 ~ -16.4">
+
+<button onclick="generate()">난수 온도 생성 & 미리보기</button>
+<div id="preview">미리보기: 입력 후 버튼 클릭하세요</div>
+
+<p><strong>사용법:</strong> 위 미리보기 복사 → 프린터 앱(Bluetooth Thermal Printer) 붙여넣기 → 인쇄!</p>
+
+<script>
+function generate() {
+  const job = document.getElementById('job').value;
+  const gap = parseInt(document.getElementById('gap').value) || 10;
+  const date = document.getElementById('date').value;
+  const st = document.getElementById('start').value.trim();
+  const ed = document.getElementById('end').value.trim();
+  const [minT, maxT] = document.getElementById('range').value.split('~').map(x => parseFloat(x.trim()));
+
+  const sh = parseInt(st.slice(0,2)), sm = parseInt(st.slice(2,4));
+  const eh = parseInt(ed.slice(0,2)), em = parseInt(ed.slice(2,4));
+
+  let cur = sh * 60 + sm;
+  const endM = eh * 60 + em;
+  let lines = [];
+
+  while (cur <= endM) {
+    const h = String(Math.floor(cur / 60)).padStart(2, '0');
+    const m = String(cur % 60).padStart(2, '0');
+    const ps = (cur === sh * 60 + sm) ? st.slice(4).toUpperCase() : (cur === endM) ? ed.slice(4).toUpperCase() : '';
+    const temp = (Math.random() * (maxT - minT) + minT).toFixed(1);
+    lines.push(`${h}:${m}T${ps.padEnd(2, ' ')}   A:${temp.padEnd(6)}°C`);
+    cur += gap;
+  }
+
+  const head = `— 작업번호 : ${job} —\n기록간격: ${gap}분   상태:\n${date.replace(/\./g, '년 ').replace('년 ', '년 ')}일\n${st}                   ${ed}`;
+
+  document.getElementById('preview').textContent = head + '\n' + lines.join('\n');
+  alert('미리보기 생성 완료! 복사해서 프린터 앱에 붙여넣으세요.');
+}
+</script>
+</body>
+</html>
